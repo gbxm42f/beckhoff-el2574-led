@@ -1,0 +1,303 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_LedLogic" Id="{ec39afde-0872-49a6-bb53-ea1d085ea995}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_LedLogic
+VAR_OUTPUT
+	q_xDone: BOOL;
+END_VAR
+VAR
+	pstLed_strip: POINTER TO ST_led_strip;
+	iMS_state: INT;
+	uiBlink_freq_hz: UINT := 5;
+	uiMoving_speed_ms: UINT := 100;
+	tonPing: TON;
+	tonPong: TON;
+	tonMove_speed: TON;
+	rPeriod: REAL;
+	astLed_sectors: ARRAY[0..15] OF ST_led_sector;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_loop_event" Id="{e268321b-7224-4312-bb53-6f09b8775fb1}">
+      <Declaration><![CDATA[METHOD M_loop_event
+VAR_INST
+	uiSector_iter : UINT;
+	uiIter		  : UINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE iMS_state OF 
+	//------------------------------------------------------------
+	0:
+		FOR uiIter := uiSector_iter TO 15 DO
+			IF astLed_sectors[uiIter].xCmd_led OR astLed_sectors[uiIter].xBlink_has_to_change OR astLed_sectors[uiIter].xMove_has_to_change THEN 
+				uiSector_iter := uiIter;
+				EXIT;
+			END_IF
+			IF uiIter >= 15 THEN 
+				uiSector_iter := 0;
+			END_IF
+		END_FOR
+		
+		IF astLed_sectors[uiSector_iter].xCmd_led THEN 
+			astLed_sectors[uiSector_iter].xCmd_led := FALSE;
+			astLed_sectors[uiSector_iter].xDone := FALSE;
+			CASE astLed_sectors[uiSector_iter].etCmd_led_handler_type OF 
+				ET_led_type.led_on_fill:
+					pstLed_strip^.usiControl_command := 1; 
+					astLed_sectors[uiSector_iter].xBlinking := FALSE;
+					astLed_sectors[uiSector_iter].xMove := FALSE;
+				ET_led_type.led_on_blink:
+					pstLed_strip^.usiControl_command := 1; 
+					astLed_sectors[uiSector_iter].xBlinking := TRUE;
+					astLed_sectors[uiSector_iter].xMove := FALSE;
+					astLed_sectors[uiSector_iter].xON := FALSE;
+				ET_led_type.led_off:
+					pstLed_strip^.usiControl_command := 2; 
+					astLed_sectors[uiSector_iter].xBlinking := FALSE;
+					astLed_sectors[uiSector_iter].xMove := FALSE;
+				ET_led_type.led_on_moving:
+					astLed_sectors[uiSector_iter].xBlinking := FALSE;
+					astLed_sectors[uiSector_iter].xMove := TRUE;
+					astLed_sectors[uiSector_iter].xClear := TRUE;
+					astLed_sectors[uiSector_iter].xSetbit := TRUE;
+					tonMove_speed.IN := TRUE; 			
+			END_CASE
+			
+			IF (astLed_sectors[uiSector_iter].etCmd_led_handler_type = ET_led_type.led_on_fill) 
+				OR  (astLed_sectors[uiSector_iter].etCmd_led_handler_type = ET_led_type.led_off) THEN
+				pstLed_strip^.uiControl_index := astLed_sectors[uiSector_iter].uiCmd_start_index;
+				pstLed_strip^.uiControl_length := astLed_sectors[uiSector_iter].uiCmd_index_length;
+				
+				pstLed_strip^.usiControl_red := astLed_sectors[uiSector_iter].usiRgb_red;
+				pstLed_strip^.usiControl_green := astLed_sectors[uiSector_iter].usiRgb_green;
+				pstLed_strip^.usiControl_blue := astLed_sectors[uiSector_iter].usiRgb_blue;
+				pstLed_strip^.xControl_execute := TRUE;
+				iMS_state := 10;
+			END_IF
+			
+		ELSIF  astLed_sectors[uiSector_iter].xBlinking AND astLed_sectors[uiSector_iter].xBlink_has_to_change THEN
+			astLed_sectors[uiSector_iter].xBlink_has_to_change := FALSE;
+			IF astLed_sectors[uiSector_iter].xON THEN
+				pstLed_strip^.usiControl_command := 1; 
+				pstLed_strip^.uiControl_index := astLed_sectors[uiSector_iter].uiCmd_start_index;
+				pstLed_strip^.uiControl_length := astLed_sectors[uiSector_iter].uiCmd_index_length;
+				pstLed_strip^.usiControl_red := astLed_sectors[uiSector_iter].usiRgb_red;
+				pstLed_strip^.usiControl_green := astLed_sectors[uiSector_iter].usiRgb_green;
+				pstLed_strip^.usiControl_blue := astLed_sectors[uiSector_iter].usiRgb_blue;
+				astLed_sectors[uiSector_iter].xON := FALSE;
+			ELSE
+				pstLed_strip^.usiControl_command := 1; 
+				pstLed_strip^.uiControl_index := astLed_sectors[uiSector_iter].uiCmd_start_index;
+				pstLed_strip^.uiControl_length := astLed_sectors[uiSector_iter].uiCmd_index_length;
+				pstLed_strip^.usiControl_red := 0;
+				pstLed_strip^.usiControl_green := 0;
+				pstLed_strip^.usiControl_blue := 0;	
+				astLed_sectors[uiSector_iter].xON := TRUE;
+			END_IF		
+			pstLed_strip^.xControl_execute := TRUE;
+			iMS_state := 10;
+			
+		ELSIF  astLed_sectors[uiSector_iter].xMove AND astLed_sectors[uiSector_iter].xMove_has_to_change THEN
+			astLed_sectors[uiSector_iter].xMove_has_to_change := FALSE;
+			IF astLed_sectors[uiSector_iter].xClear THEN
+				pstLed_strip^.usiControl_command := 1; 
+				pstLed_strip^.uiControl_index := astLed_sectors[uiSector_iter].uiCmd_start_index;
+				pstLed_strip^.uiControl_length := astLed_sectors[uiSector_iter].uiCmd_index_length;
+				pstLed_strip^.usiControl_red := 0;
+				pstLed_strip^.usiControl_green := 0;
+				pstLed_strip^.usiControl_blue := 0;
+				astLed_sectors[uiSector_iter].xClear := FALSE;
+				pstLed_strip^.xControl_execute := TRUE;
+				iMS_state := 10;
+			ELSIF astLed_sectors[uiSector_iter].xSetbit THEN
+				pstLed_strip^.usiControl_command := 1; 
+				pstLed_strip^.uiControl_index := astLed_sectors[uiSector_iter].uiCmd_start_index;
+				pstLed_strip^.uiControl_length := astLed_sectors[uiSector_iter].uiMoving_lenght;
+				pstLed_strip^.usiControl_red := astLed_sectors[uiSector_iter].usiRgb_red;
+				pstLed_strip^.usiControl_green := astLed_sectors[uiSector_iter].usiRgb_green;
+				pstLed_strip^.usiControl_blue := astLed_sectors[uiSector_iter].usiRgb_blue;
+				astLed_sectors[uiSector_iter].xSetbit := FALSE;
+				pstLed_strip^.xControl_execute := TRUE;
+				iMS_state := 10;
+			ELSE 
+				IF astLed_sectors[uiSector_iter].xRotation THEN
+					pstLed_strip^.usiControl_command := 6; 
+				ELSE
+					pstLed_strip^.usiControl_command := 5;
+				END_IF
+				pstLed_strip^.uiControl_index := astLed_sectors[uiSector_iter].uiCmd_start_index;
+				pstLed_strip^.uiControl_length := astLed_sectors[uiSector_iter].uiCmd_index_length;
+				pstLed_strip^.uiControl_parameter := 4;
+				pstLed_strip^.usiControl_red := astLed_sectors[uiSector_iter].usiRgb_red;
+				pstLed_strip^.usiControl_green := astLed_sectors[uiSector_iter].usiRgb_green;
+				pstLed_strip^.usiControl_blue := astLed_sectors[uiSector_iter].usiRgb_blue;
+				pstLed_strip^.xControl_execute := TRUE;
+				iMS_state := 10;
+
+			END_IF
+		END_IF
+	//------------------------------------------------------------
+	10:
+		IF pstLed_strip^.xStatus_Ack_command OR pstLed_strip^.xStatus_Rej_command THEN 
+			pstLed_strip^.xControl_execute := FALSE;
+			iMS_state := 20;
+		END_IF
+	//------------------------------------------------------------
+	20:
+		pstLed_strip^.xControl_update := TRUE;
+		pstLed_strip^.xControl_execute := TRUE;
+		pstLed_strip^.xControl_send := TRUE;
+		iMS_state := 30;
+	//------------------------------------------------------------
+	30:
+		IF pstLed_strip^.xStatus_update OR pstLed_strip^.xStatus_Rej_command THEN 
+			pstLed_strip^.xControl_update := FALSE;
+			pstLed_strip^.xControl_execute := FALSE;
+			pstLed_strip^.xControl_send := FALSE;
+			//q_xDone := TRUE;
+			astLed_sectors[uiSector_iter].xDone := TRUE;
+			iMS_state := 40;
+		END_IF
+	//------------------------------------------------------------
+	40:
+		tonMove_speed.IN := TRUE; 			
+		iMS_state := 0;
+END_CASE
+
+IF uiBlink_freq_hz > 0 THEN 
+	rPeriod := 1/(2*UINT_TO_REAL(uiBlink_freq_hz));
+	tonPing(IN:= NOT tonPong.q, PT:= REAL_TO_TIME(rPeriod *1000));
+	tonPong(IN:= tonPing.q, PT:= REAL_TO_TIME(rPeriod *1000));
+END_IF
+
+IF tonPong.Q THEN 
+	FOR uiIter := 0 TO 15 DO 
+		astLed_sectors[uiIter].xBlink_has_to_change := astLed_sectors[uiIter].etCmd_led_handler_type = ET_led_type.led_on_blink;
+	END_FOR
+END_IF
+
+tonMove_speed(PT := UINT_TO_TIME(uiMoving_speed_ms));
+
+IF tonMove_speed.Q THEN 
+	FOR uiIter := 0 TO 15 DO 
+		astLed_sectors[uiIter].xMove_has_to_change := astLed_sectors[uiIter].etCmd_led_handler_type = ET_led_type.led_on_moving;
+	END_FOR
+	tonMove_speed.IN := FALSE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_set_sector_length" Id="{8dce67c2-1cad-46ed-b9a6-24cd45636ce1}">
+      <Declaration><![CDATA[METHOD M_set_sector_length
+VAR_INPUT
+	i_uiSector_number: UINT;
+	i_uiSector_length: UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[astLed_sectors[i_uiSector_number].uiCmd_index_length := i_uiSector_length;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_set_start_index" Id="{e928df96-299f-4761-9338-8fb96b3af1fb}">
+      <Declaration><![CDATA[METHOD M_set_start_index
+VAR_INPUT
+	i_uiSector_number: UINT;
+	i_uiStart_index: UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[astLed_sectors[i_uiSector_number].uiCmd_start_index := i_uiStart_index;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xDone" Id="{93d6fca3-7c75-41ad-a9ed-7389330ce82f}">
+      <Declaration><![CDATA[METHOD M_xDone : BOOL
+VAR_INPUT
+	i_uiSector: UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_xDone := astLed_sectors[i_uiSector].xDone;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xInit" Id="{6d66afd3-fcfe-4355-a088-c20cad67b80b}">
+      <Declaration><![CDATA[METHOD M_xInit : BOOL
+VAR_INPUT
+	i_pstLed_strip: POINTER TO ST_led_strip;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[pstLed_strip := i_pstLed_strip;
+
+M_xInit := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xSwitch_on" Id="{b4c47ff1-faa0-4884-ab33-1dad7cb72cc6}">
+      <Declaration><![CDATA[METHOD M_xSwitch_on
+VAR_INPUT
+	///i_uiCmd_start_index		: UINT;
+	///i_uiCmd_index_length		: UINT;
+	///i_uiBlink_freq_hz			: UINT;
+	///i_uiMoving_speed_ms			: UINT;
+	i_etCmd_led_handler_type: ET_led_type;
+	i_usiRgb_red: USINT;
+	i_usiRgb_green: USINT;
+	i_usiRgb_blue: USINT;
+	i_uiSector_number: UINT;
+	i_xRotation: BOOL;
+	i_uiMoving_lenght: UINT;
+	i_uiMoving_speed: UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[//astLed_sectors[i_uiSector_number].uiBlink_freq_hz := i_uiBlink_freq_hz;
+//astLed_sectors[i_uiSector_number].uiMoving_speed_ms := i_uiMoving_speed_ms;
+astLed_sectors[i_uiSector_number].etCmd_led_handler_type := i_etCmd_led_handler_type;
+astLed_sectors[i_uiSector_number].usiRgb_red := i_usiRgb_red;	
+astLed_sectors[i_uiSector_number].usiRgb_green := i_usiRgb_green;	
+astLed_sectors[i_uiSector_number].usiRgb_blue := i_usiRgb_blue;	
+astLed_sectors[i_uiSector_number].xCmd_led := TRUE;
+astLed_sectors[i_uiSector_number].xDone := FALSE;
+
+astLed_sectors[i_uiSector_number].xRotation := i_xRotation;
+//uiMoving_speed_ms := i_uiMoving_speed_ms;
+
+astLed_sectors[i_uiSector_number].uiMoving_lenght := i_uiMoving_lenght;
+
+uiMoving_speed_ms := i_uiMoving_speed;
+IF uiMoving_speed_ms < 30 THEN
+	uiMoving_speed_ms := 30;
+END_IF
+
+//uiCmd_start_index 	:= i_uiCmd_start_index;
+//uiCmd_index_length 	:= i_uiCmd_index_length;
+]]></ST>
+      </Implementation>
+    </Method>
+    <LineIds Name="FB_LedLogic">
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_LedLogic.M_loop_event">
+      <LineId Id="3" Count="142" />
+      <LineId Id="148" Count="14" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_LedLogic.M_set_sector_length">
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_LedLogic.M_set_start_index">
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_LedLogic.M_xDone">
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_LedLogic.M_xInit">
+      <LineId Id="3" Count="1" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_LedLogic.M_xSwitch_on">
+      <LineId Id="3" Count="20" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

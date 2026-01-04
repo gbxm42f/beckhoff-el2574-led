@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <GVL Name="COLORS" Id="{eb683592-50a1-4a13-95cf-a9c61a076b29}" ParameterList="True">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	//RGBW
+	
+	RED 			: UDINT := 16#FF000000;
+	GREEN 			: UDINT := 16#00FF0000;
+	BLUE 			: UDINT := 16#0000FF00;
+	WHITE 			: UDINT := 16#000000FF;
+	ORANGE 			: UDINT := 16#FFA50000;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

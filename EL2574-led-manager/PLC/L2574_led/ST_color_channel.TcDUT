@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ST_color_channel" Id="{0e66eec8-6030-41f2-bb06-8883d37f66aa}">
+    <Declaration><![CDATA[TYPE ST_color_channel :
+STRUCT
+
+	usiWhite	: USINT;
+	usiBlue		: USINT;
+	usiGreen	: USINT;
+	usiRed 		: USINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

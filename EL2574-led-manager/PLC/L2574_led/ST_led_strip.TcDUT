@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ST_led_strip" Id="{f0726f38-e40e-4a7a-b7c5-f5242b009f64}">
+    <Declaration><![CDATA[TYPE ST_led_strip :
+STRUCT
+	xControl_execute AT %Q*: BOOL;
+	xControl_send AT %Q*: BOOL;
+	xControl_update AT %Q*: BOOL;
+	usiControl_command AT %Q*: USINT;
+	uiControl_index AT %Q*: UINT;
+	uiControl_length AT %Q*: UINT;
+	uiControl_parameter AT %Q*: UINT;
+	usiControl_red AT %Q*: USINT;
+	usiControl_green AT %Q*: USINT;
+	usiControl_blue AT %Q*: USINT;
+	usiControl_withe AT %Q*: USINT;
+	xStatus_busy AT %I*: BOOL;
+	xStatus_transmit AT %I*: BOOL;
+	xStatus_send AT %I*: BOOL;
+	xStatus_update AT %I*: BOOL;
+	xStatus_Ack_command AT %I*: BOOL;
+	xStatus_Rej_command AT %I*: BOOL;
+	xStatus_warning AT %I*: BOOL;
+	xStatus_error AT %I*: BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

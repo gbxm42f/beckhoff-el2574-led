@@ -1,0 +1,180 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_Led_strip" Id="{e4a5aa50-0459-41ab-b613-3fda00fcd2e3}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Led_strip
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+
+VAR CONSTANT
+	MAX_NUM_SEGMENT : UINT := 4;
+END_VAR
+
+VAR
+	uiSegment_index : UINT;
+	apfbLed_segments : ARRAY[0..MAX_NUM_SEGMENT] OF POINTER TO FB_Led_segment(i_uiLength := 0, i_uiStart_index := 0);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_add_segment" Id="{f69bf540-6a4d-436c-b1d1-9c94b07173fb}">
+      <Declaration><![CDATA[METHOD M_add_segment : INT
+VAR_INPUT
+	i_uiSegment_length : UINT;
+	i_uiSegment_start_index : UINT;
+END_VAR
+
+VAR
+	pfbNew_led_segment : POINTER TO FB_Led_segment;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF uiSegment_index > MAX_NUM_SEGMENT THEN
+	M_add_segment := -1;
+	RETURN;
+END_IF
+
+
+pfbNew_led_segment := __NEW(FB_Led_segment(i_uiLength := i_uiSegment_length, i_uiStart_index := i_uiSegment_start_index));
+
+apfbLed_segments[uiSegment_index] := pfbNew_led_segment;
+uiSegment_index := uiSegment_index + 1;
+M_add_segment := 0; ]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_clear_segments" Id="{caa9c47a-06f7-4d84-b01b-006e521d9e48}">
+      <Declaration><![CDATA[METHOD M_clear_segments
+VAR_INPUT
+END_VAR
+
+VAR
+	iIdx : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR iIdx := 0 TO MAX_NUM_SEGMENT DO
+	apfbLed_segments[iIdx]^.M_configure(i_uiLength := 0, i_uiStart_index := 0);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_fill_segments" Id="{8fb411b5-da34-4dae-ae1f-f1201f9b6a19}">
+      <Declaration><![CDATA[METHOD M_fill_segments
+VAR_INPUT
+	i_usiSegment : USINT := 0;
+	i_usiRed : USINT;
+	i_usiGreen : USINT;
+	i_usiBlue : USINT;
+	i_usiWhite : USINT;
+END_VAR
+
+VAR
+	iIdx : UINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[
+FOR iIdx := 0 TO MAX_NUM_SEGMENT DO
+	
+	IF apfbLed_segments[iIdx] = 0 THEN
+		RETURN;
+	END_IF
+	
+	IF (iIdx = i_usiSegment - 1) OR (i_usiSegment = 0) THEN
+		apfbLed_segments[iIdx]^.M_Fill(i_usiBlue := i_usiBlue, i_usiGreen := i_usiGreen, i_usiRed := i_usiRed, i_usiWhite := i_usiWhite);
+	END_IF
+	
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_free_segment_memory" Id="{bfc20d65-5822-4b72-8430-d891a779c729}">
+      <Declaration><![CDATA[METHOD M_free_segment_memory
+VAR_INPUT
+END_VAR
+VAR
+	iIdx : UINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR iIdx := 0 TO MAX_NUM_SEGMENT DO
+	IF apfbLed_segments[iIdx] <> 0 THEN
+		__DELETE(apfbLed_segments[iIdx]);
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_move_segments" Id="{b658bdc0-c43b-44dc-8057-1ab772ce9c03}">
+      <Declaration><![CDATA[METHOD M_move_segments
+VAR_INPUT
+	i_usiSegment : USINT;
+	i_usiRed: USINT;
+	i_usiGreen: USINT;
+	i_usiBlue: USINT;
+	i_usiWhite : USINT;
+	i_uiMoving_speed: UINT;
+END_VAR
+VAR
+	iIdx : UINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[
+FOR iIdx := 0 TO MAX_NUM_SEGMENT DO
+	
+	IF apfbLed_segments[iIdx] = 0 THEN
+		RETURN;
+	END_IF
+	
+	IF (iIdx = i_usiSegment - 1) OR (i_usiSegment = 0) THEN
+		apfbLed_segments[iIdx]^.M_move(	i_usiBlue := i_usiBlue, 
+										i_usiGreen := i_usiGreen, 
+										i_usiRed := i_usiRed, 
+										i_usiWhite := i_usiWhite, 
+										i_uiMoving_speed := i_uiMoving_speed);
+	END_IF
+	
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <LineIds Name="FB_Led_strip">
+      <LineId Id="9" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_strip.M_add_segment">
+      <LineId Id="5" Count="0" />
+      <LineId Id="8" Count="0" />
+      <LineId Id="10" Count="0" />
+      <LineId Id="9" Count="0" />
+      <LineId Id="26" Count="0" />
+      <LineId Id="25" Count="0" />
+      <LineId Id="24" Count="0" />
+      <LineId Id="12" Count="0" />
+      <LineId Id="11" Count="0" />
+      <LineId Id="13" Count="0" />
+      <LineId Id="19" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_strip.M_clear_segments">
+      <LineId Id="5" Count="0" />
+      <LineId Id="10" Count="1" />
+    </LineIds>
+    <LineIds Name="FB_Led_strip.M_fill_segments">
+      <LineId Id="32" Count="0" />
+      <LineId Id="27" Count="0" />
+      <LineId Id="37" Count="0" />
+      <LineId Id="29" Count="2" />
+      <LineId Id="33" Count="1" />
+      <LineId Id="28" Count="0" />
+      <LineId Id="35" Count="1" />
+      <LineId Id="24" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_strip.M_free_segment_memory">
+      <LineId Id="5" Count="0" />
+      <LineId Id="8" Count="0" />
+      <LineId Id="10" Count="1" />
+      <LineId Id="9" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_strip.M_move_segments">
+      <LineId Id="12" Count="8" />
+      <LineId Id="25" Count="3" />
+      <LineId Id="21" Count="1" />
+      <LineId Id="5" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

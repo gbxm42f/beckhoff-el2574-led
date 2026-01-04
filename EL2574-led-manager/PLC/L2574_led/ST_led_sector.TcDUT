@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ST_led_sector" Id="{87d8b754-5f9b-4bb7-aa41-131b3598ec2e}">
+    <Declaration><![CDATA[TYPE ST_led_sector :
+STRUCT
+	xCmd_led: BOOL;
+	xON: BOOL;
+	xBlinking: BOOL;
+	xDone: BOOL;
+	uiCmd_start_index: UINT;
+	uiCmd_index_length: UINT;
+	///uiBlink_freq_hz : UINT;
+	///uiMoving_speed_ms : UINT;
+	usiRgb_red: USINT;
+	usiRgb_green: USINT;
+	usiRgb_blue: USINT;
+	usiRgb_white: USINT;
+	etCmd_led_handler_type: ET_led_type;
+	xBlink_has_to_change: BOOL;
+	xMove: BOOL;
+	xMove_has_to_change: BOOL;
+	xRotation: BOOL;
+	uiMoving_lenght: UINT;
+	uiMoving_direction : ET_Direction;
+	uiMoving_speed : UINT;
+	xClear: BOOL;
+	xSetbit: BOOL;
+	uiBlinking_frequency : UINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

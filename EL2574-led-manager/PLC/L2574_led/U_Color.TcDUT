@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="U_Color" Id="{c303a695-9c4e-4d71-ba03-2c457bf2d10f}">
+    <Declaration><![CDATA[TYPE U_Color :
+UNION
+	udiColor 	: UDINT;
+	stChannel	: ST_color_channel;
+END_UNION
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

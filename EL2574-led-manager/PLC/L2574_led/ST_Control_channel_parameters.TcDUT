@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ST_Control_channel_parameters" Id="{d9aaee1c-c7fb-4763-a3e9-7f0bd4c25718}">
+    <Declaration><![CDATA[TYPE ST_Control_channel_parameters :
+STRUCT
+	usiCommand : USINT;
+	uiIndex  : UINT;
+	uiLength  : UINT;
+	uiParameter  : UINT;
+	usiRed  : USINT;
+	usiGreen  : USINT;
+	usiBlue  : USINT;
+	usiWhite  : USINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ET_led_type" Id="{d8202940-18f4-497f-8355-9f14ce103939}">
+    <Declaration><![CDATA[{attribute 'qualified_only' := ''}
+{attribute 'strict' := ''}
+TYPE ET_led_type :
+(
+	led_off,
+	led_on_fill,
+	led_on_blink,
+	led_on_gradinet,
+	led_on_moving
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ST_Channel" Id="{91cd13f4-2705-4092-a4f8-7e983b0cc0f5}">
+    <Declaration><![CDATA[TYPE ST_Channel :
+STRUCT
+	Q_xExecute AT %Q*: BOOL;
+	Q_xSend AT %Q*: BOOL;
+	Q_xUpdate AT %Q*: BOOL;
+	Q_usiCommand AT %Q*: USINT;
+	Q_uiIndex AT %Q*: UINT;
+	Q_uiLength AT %Q*: UINT;
+	Q_uiParameter AT %Q*: UINT;
+	Q_usiRed AT %Q*: USINT;
+	Q_usiGreen AT %Q*: USINT;
+	Q_usiBlue AT %Q*: USINT;
+	Q_usiWhite AT %Q*: USINT;
+	I_xBusy AT %I*: BOOL;
+	I_xTransmit AT %I*: BOOL;
+	I_xSend_ack AT %I*: BOOL;
+	I_xUpdate_ack AT %I*: BOOL;
+	I_xCommand_ack AT %I*: BOOL;
+	I_xCommand_rej AT %I*: BOOL;
+	I_xWarning AT %I*: BOOL;
+	I_xError AT %I*: BOOL;
+	I_bCounter AT %I*: BIT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

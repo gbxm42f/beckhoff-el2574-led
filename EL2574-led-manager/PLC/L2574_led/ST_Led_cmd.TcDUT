@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ST_Led_cmd" Id="{ebf5d1fd-ff73-461b-a685-853b0dd45347}">
+    <Declaration><![CDATA[TYPE ST_Led_cmd :
+STRUCT
+	usiCommand : USINT
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

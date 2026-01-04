@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <GVL Name="GVL_led" Id="{8df3e09c-0e2a-4008-b139-83f59cfe8a94}">
+    <Declaration><![CDATA[{attribute 'qualified_only' := ''}
+VAR_GLOBAL
+	stLed_strip_0 : ST_led_strip;
+	stLed_channel_1 : ST_Channel;
+	stLed_channel_2 : ST_Channel;
+
+	stLed_channel_3 : ST_Channel;
+	stLed_channel_4 : ST_Channel;
+
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

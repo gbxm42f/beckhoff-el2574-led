@@ -1,0 +1,572 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_Led_segment" Id="{7aeef301-e3bf-4f5c-865f-700cd97ad58c}" SpecialFunc="None">
+    <Declaration><![CDATA[{attribute 'enable_dynamic_creation'}
+FUNCTION_BLOCK FB_Led_segment
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+	uiLength : UINT;
+	uiStart_index : UINT;
+	
+	stCmd : ST_led_sector;
+	stCmd_old : ST_led_sector;
+	
+	pstChannel : POINTER TO ST_Channel;
+	xRefresh : BOOL;
+	
+	iMs_fill 	: INT;
+	iMs_off		: INT;
+	iMs_blink 	: INT;
+	iMs_move	: INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="FB_init" Id="{e8f716db-1c5f-4464-89c4-b27ede02284f}">
+      <Declaration><![CDATA[METHOD FB_init : BOOL
+VAR_INPUT
+	bInitRetains : BOOL; // if TRUE, the retain variables are initialized (warm start / cold start)
+	bInCopyCode : BOOL;  // if TRUE, the instance afterwards gets moved into the copy code (online change)
+	i_uiLength : UINT;
+	i_uiStart_index : UINT;
+	i_pLed_channel : POINTER TO ST_Channel;
+END_VAR
+
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[uiLength := i_uiLength;
+uiStart_index := i_uiStart_index;
+pstChannel := i_pLed_channel;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_blink" Id="{cde865cd-aa0e-4955-b6dc-d8e06dd4bd18}">
+      <Declaration><![CDATA[METHOD M_blink
+VAR_INPUT
+	i_udiColor : UDINT;
+	i_uiFrequency	: UINT;
+END_VAR
+
+VAR
+	uColor : U_Color;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stCmd.etCmd_led_handler_type := ET_led_type.led_on_blink;
+
+uColor.udiColor := i_udiColor;
+
+stCmd.usiRgb_red := uColor.stChannel.usiRed;
+stCmd.usiRgb_green := uColor.stChannel.usiGreen;
+stCmd.usiRgb_blue := uColor.stChannel.usiBlue;
+stCmd.usiRgb_white := uColor.stChannel.usiWhite;
+
+stCmd.uiBlinking_frequency := i_uiFrequency;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_configure" Id="{a9e655da-a60c-4cb9-9eb8-146a1d05bf5a}">
+      <Declaration><![CDATA[METHOD M_configure
+VAR_INPUT
+	i_uiLength :  UINT;
+	i_uiStart_index : UINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[uiLength := i_uiLength;
+uiStart_index := i_uiStart_index;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_fill" Id="{fa889f5e-7b1c-422c-9ac5-517f5e0ba16a}">
+      <Declaration><![CDATA[METHOD M_fill
+VAR_INPUT
+	i_udiColor : UDINT;
+END_VAR
+
+VAR
+	uColor : U_Color;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stCmd.etCmd_led_handler_type := ET_led_type.led_on_fill;
+
+uColor.udiColor := i_udiColor;
+
+stCmd.usiRgb_red := uColor.stChannel.usiRed;
+stCmd.usiRgb_green := uColor.stChannel.usiGreen;
+stCmd.usiRgb_blue := uColor.stChannel.usiBlue;
+stCmd.usiRgb_white := uColor.stChannel.usiWhite;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_loop_event" Id="{b6fce5fd-da22-4827-a9f2-48566d039ee1}">
+      <Declaration><![CDATA[METHOD M_loop_event
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[xRefresh := NOT M_xIs_equal(stCmd,stCmd_old);
+
+CASE stCmd.etCmd_led_handler_type OF
+	ET_led_type.led_on_fill:
+		M_xFill(i_xRefresh := xRefresh);
+	
+	ET_led_type.led_off:
+		M_xOff(i_xRefresh := xRefresh);
+		
+	ET_led_type.led_on_blink:
+		M_xBlink(i_xRefresh := xRefresh);
+	
+	ET_led_type.led_on_moving:
+		M_xMove(i_xRefresh := xRefresh);	
+	
+END_CASE
+stCmd_old := stCmd;
+
+
+(*
+IF uiBlink_freq_hz > 0 THEN 
+	rPeriod := 1/(2*UINT_TO_REAL(uiBlink_freq_hz));
+	tonPing(IN:= NOT tonPong.q, PT:= REAL_TO_TIME(rPeriod *1000));
+	tonPong(IN:= tonPing.q, PT:= REAL_TO_TIME(rPeriod *1000));
+END_IF
+
+IF tonPong.Q THEN 
+	FOR uiIter := 0 TO 15 DO 
+		stLed_sector.xBlink_has_to_change := stLed_sector.etCmd_led_handler_type = ET_led_type.led_on_blink;
+	END_FOR
+END_IF
+
+tonMove_speed(PT := UINT_TO_TIME(uiMoving_speed_ms));
+
+IF tonMove_speed.Q THEN 
+	FOR uiIter := 0 TO 15 DO 
+		astLed_sectors[uiIter].xMove_has_to_change := astLed_sectors[uiIter].etCmd_led_handler_type = ET_led_type.led_on_moving;
+	END_FOR
+	tonMove_speed.IN := FALSE;
+END_IF*)]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_move" Id="{41a9d052-e163-497d-83d9-c23b03e3af94}">
+      <Declaration><![CDATA[METHOD M_move
+VAR_INPUT
+	i_udiColor : UDINT;
+	i_uiSpeed: UINT;
+	i_uiLength	: UINT;
+	i_eDirection  :  ET_Direction;
+END_VAR
+
+VAR
+	uColor : U_Color;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stCmd.etCmd_led_handler_type := ET_led_type.led_on_moving;
+
+uColor.udiColor := i_udiColor;
+
+stCmd.usiRgb_red := uColor.stChannel.usiRed;
+stCmd.usiRgb_green := uColor.stChannel.usiGreen;
+stCmd.usiRgb_blue := uColor.stChannel.usiBlue;
+stCmd.usiRgb_white := uColor.stChannel.usiWhite;
+
+stCmd.uiMoving_speed := i_uiSpeed;
+stCmd.uiMoving_direction := i_eDirection;
+stCmd.uiMoving_lenght := i_uiLength;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xBlink" Id="{f1e55f21-432a-4cd9-a3f7-91a0fe9bc8c8}">
+      <Declaration><![CDATA[METHOD PRIVATE M_xBlink : BOOL
+VAR_INPUT
+	i_xRefresh : BOOL;
+END_VAR
+
+VAR_INST
+	fbPulse : FB_Pulse_train;
+	rPeriod : REAL;
+	xOn : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF i_xRefresh THEN
+	pstChannel^.Q_xUpdate := FALSE;
+	pstChannel^.Q_xExecute := FALSE;
+	pstChannel^.Q_xSend := FALSE;	
+
+	xOn := FALSE;
+	M_xOff(i_xRefresh := TRUE);
+	
+	iMs_blink := 0;
+	RETURN;
+END_IF
+
+CASE iMs_blink OF 
+	//------------------------------------------------------------
+	0:
+		IF M_xOff(i_xRefresh := FALSE) THEN
+			iMs_blink := 10;	
+		END_IF
+		
+	10:
+		IF fbPulse.Q_TRIG THEN
+			xOn := NOT xOn;
+			
+			IF xOn THEN
+				M_xFill(i_xRefresh := TRUE);
+				iMs_blink := 20;
+			ELSE
+				iMs_blink := 0;
+			END_IF
+			
+		END_IF
+		
+	20:
+		IF M_xFill(i_xRefresh := FALSE) THEN
+			iMs_blink := 10;
+		END_IF
+		
+END_CASE
+
+
+rPeriod := 1/(2*UINT_TO_REAL(stCmd.uiBlinking_frequency));
+
+fbPulse(F := REAL_TO_TIME(rPeriod), T := REAL_TO_TIME(rPeriod / 2));]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xFill" Id="{e55c3535-2a24-4091-9f85-adad13a3090e}">
+      <Declaration><![CDATA[METHOD PRIVATE M_xFill : BOOL
+VAR_INPUT
+	i_xRefresh : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF i_xRefresh THEN
+	pstChannel^.Q_xUpdate := FALSE;
+	pstChannel^.Q_xExecute := FALSE;
+	pstChannel^.Q_xSend := FALSE;	
+
+	iMs_fill := 0;
+	RETURN;
+END_IF
+
+CASE iMs_fill OF 
+	//------------------------------------------------------------
+	0:
+		pstChannel^.Q_usiCommand := 1; 
+
+		pstChannel^.Q_uiIndex := uiStart_index;
+		pstChannel^.Q_uiLength := uiLength;
+		
+		pstChannel^.Q_usiRed := stCmd.usiRgb_red;
+		pstChannel^.Q_usiGreen := stCmd.usiRgb_green;
+		pstChannel^.Q_usiBlue := stCmd.usiRgb_blue;
+		pstChannel^.Q_usiWhite := stCmd.usiRgb_white;
+		
+		iMs_fill := 10;
+		
+	//------------------------------------------------------------
+	10:
+		IF NOT pstChannel^.I_xBusy AND NOT pstChannel^.I_xTransmit THEN 
+			pstChannel^.Q_xUpdate := FALSE;
+			pstChannel^.Q_xExecute := FALSE;
+			pstChannel^.Q_xSend := FALSE;
+			iMs_fill := 20;
+		END_IF
+	//------------------------------------------------------------
+	20:
+		pstChannel^.Q_xUpdate := TRUE;
+		pstChannel^.Q_xExecute := TRUE;
+		pstChannel^.Q_xSend := TRUE;
+		iMs_fill := 30;
+		
+	30:
+		M_xFill := TRUE;
+
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xIs_equal" Id="{7575d78e-ff34-4029-b6d6-c147758140f3}">
+      <Declaration><![CDATA[METHOD PRIVATE M_xIs_equal : BOOL
+VAR_INPUT
+	i_stCmd_1 : ST_led_sector;
+	i_stCmd_2 : ST_led_sector;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_xIs_equal := 	(i_stCmd_1.etCmd_led_handler_type = i_stCmd_2.etCmd_led_handler_type) AND
+				(i_stCmd_1.usiRgb_blue = i_stCmd_2.usiRgb_blue) AND
+				(i_stCmd_1.usiRgb_red = i_stCmd_2.usiRgb_red) AND
+				(i_stCmd_1.usiRgb_green = i_stCmd_2.usiRgb_green) AND
+				(i_stCmd_1.usiRgb_white = i_stCmd_2.usiRgb_white) AND
+				(i_stCmd_1.uiBlinking_frequency = i_stCmd_2.uiBlinking_frequency) AND
+				(i_stCmd_1.uiMoving_direction = i_stCmd_2.uiMoving_direction) AND
+				(i_stCmd_1.uiMoving_lenght = i_stCmd_2.uiMoving_lenght) AND
+				(i_stCmd_1.uiMoving_speed = i_stCmd_2.uiMoving_speed);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xMove" Id="{13ae943d-703b-477f-a6b2-c9c6349aa536}">
+      <Declaration><![CDATA[METHOD PRIVATE M_xMove : BOOL
+VAR_INPUT
+	i_xRefresh : BOOL;
+END_VAR
+
+VAR_INST
+	fbPulse : FB_Pulse_train;
+	rPeriod : REAL;
+	xOn : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF i_xRefresh THEN
+	pstChannel^.Q_xUpdate := FALSE;
+	pstChannel^.Q_xExecute := FALSE;
+	pstChannel^.Q_xSend := FALSE;	
+
+	M_xOff(i_xRefresh := TRUE);
+	
+	iMs_move := 0;
+	RETURN;
+END_IF
+
+CASE iMs_move OF 
+	//------------------------------------------------------------
+	0:
+		IF M_xOff(i_xRefresh := FALSE) THEN
+			iMs_move := 10;	
+		END_IF
+		
+	10:
+		pstChannel^.Q_usiCommand := 1; 
+
+		pstChannel^.Q_uiIndex := uiStart_index;
+		pstChannel^.Q_uiLength := stCmd.uiMoving_lenght;
+		
+		pstChannel^.Q_usiRed := stCmd.usiRgb_red;
+		pstChannel^.Q_usiGreen := stCmd.usiRgb_green;
+		pstChannel^.Q_usiBlue := stCmd.usiRgb_blue;
+		pstChannel^.Q_usiWhite := stCmd.usiRgb_white;
+		
+		iMs_move := 20;
+		
+	20:
+		IF NOT pstChannel^.I_xBusy AND NOT pstChannel^.I_xTransmit THEN 
+			pstChannel^.Q_xUpdate := FALSE;
+			pstChannel^.Q_xExecute := FALSE;
+			pstChannel^.Q_xSend := FALSE;
+			iMs_move := 30;
+		END_IF
+
+	30:
+		pstChannel^.Q_xUpdate := TRUE;
+		pstChannel^.Q_xExecute := TRUE;
+		pstChannel^.Q_xSend := TRUE;
+		iMs_move := 40;
+		
+	40:
+		IF fbPulse.Q_TRIG THEN
+			iMs_move := 50;			
+		END_IF
+		
+	50:	
+		IF stCmd.uiMoving_direction = ET_Direction.POSITIVE THEN
+			pstChannel^.Q_usiCommand := 6; 
+		ELSE
+			pstChannel^.Q_usiCommand := 5;
+		END_IF
+		pstChannel^.Q_uiIndex := uiStart_index;
+		pstChannel^.Q_uiLength := uiLength;
+		pstChannel^.Q_uiParameter := 4;
+		iMs_move := 60;
+		
+	60:
+
+		IF NOT pstChannel^.I_xBusy AND NOT pstChannel^.I_xTransmit THEN 
+			pstChannel^.Q_xUpdate := FALSE;
+			pstChannel^.Q_xExecute := FALSE;
+			pstChannel^.Q_xSend := FALSE;
+			iMs_move := 70;
+		END_IF
+
+	70:
+		pstChannel^.Q_xUpdate := TRUE;
+		pstChannel^.Q_xExecute := TRUE;
+		pstChannel^.Q_xSend := TRUE;
+		iMs_move := 40;
+		
+		
+END_CASE
+
+
+rPeriod := 1/(2*UINT_TO_REAL(stCmd.uiMoving_speed));
+
+fbPulse(F := REAL_TO_TIME(rPeriod), T := REAL_TO_TIME(rPeriod / 2));]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_xOff" Id="{9c55e801-2314-468d-9227-2818c0374bf9}">
+      <Declaration><![CDATA[METHOD PRIVATE M_xOff : BOOL
+VAR_INPUT
+	i_xRefresh : BOOL := FALSE;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF i_xRefresh THEN
+	pstChannel^.Q_xUpdate := FALSE;
+	pstChannel^.Q_xExecute := FALSE;
+	pstChannel^.Q_xSend := FALSE;	
+
+	iMs_off := 0;
+	RETURN;
+END_IF
+
+CASE iMs_off OF 
+	//------------------------------------------------------------
+	0:
+		pstChannel^.Q_usiCommand := 1; 
+
+		pstChannel^.Q_uiIndex := uiStart_index;
+		pstChannel^.Q_uiLength := uiLength;
+		
+		pstChannel^.Q_usiRed := 16#00;
+		pstChannel^.Q_usiGreen := 16#00;
+		pstChannel^.Q_usiBlue := 16#00;
+		pstChannel^.Q_usiWhite := 16#00;
+		
+		iMs_off := 10;
+		
+	//------------------------------------------------------------
+	10:
+		IF NOT pstChannel^.I_xBusy AND NOT pstChannel^.I_xTransmit THEN 
+			pstChannel^.Q_xUpdate := FALSE;
+			pstChannel^.Q_xExecute := FALSE;
+			pstChannel^.Q_xSend := FALSE;
+			iMs_off := 20;
+		END_IF
+	//------------------------------------------------------------
+	20:
+		pstChannel^.Q_xUpdate := TRUE;
+		pstChannel^.Q_xExecute := TRUE;
+		pstChannel^.Q_xSend := TRUE;
+		iMs_off := 30;
+		
+	30:
+		M_xOff := TRUE;
+
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <LineIds Name="FB_Led_segment">
+      <LineId Id="9" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.FB_init">
+      <LineId Id="7" Count="0" />
+      <LineId Id="11" Count="0" />
+      <LineId Id="21" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_blink">
+      <LineId Id="53" Count="8" />
+      <LineId Id="18" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_configure">
+      <LineId Id="5" Count="0" />
+      <LineId Id="8" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_fill">
+      <LineId Id="45" Count="6" />
+      <LineId Id="16" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_loop_event">
+      <LineId Id="178" Count="4" />
+      <LineId Id="240" Count="3" />
+      <LineId Id="245" Count="1" />
+      <LineId Id="251" Count="2" />
+      <LineId Id="183" Count="3" />
+      <LineId Id="219" Count="20" />
+      <LineId Id="5" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_move">
+      <LineId Id="75" Count="10" />
+      <LineId Id="29" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_xBlink">
+      <LineId Id="10" Count="3" />
+      <LineId Id="60" Count="0" />
+      <LineId Id="14" Count="0" />
+      <LineId Id="61" Count="1" />
+      <LineId Id="15" Count="6" />
+      <LineId Id="63" Count="6" />
+      <LineId Id="71" Count="0" />
+      <LineId Id="73" Count="0" />
+      <LineId Id="80" Count="0" />
+      <LineId Id="74" Count="0" />
+      <LineId Id="76" Count="1" />
+      <LineId Id="75" Count="0" />
+      <LineId Id="72" Count="0" />
+      <LineId Id="70" Count="0" />
+      <LineId Id="78" Count="0" />
+      <LineId Id="81" Count="2" />
+      <LineId Id="48" Count="0" />
+      <LineId Id="110" Count="0" />
+      <LineId Id="5" Count="0" />
+      <LineId Id="58" Count="0" />
+      <LineId Id="54" Count="1" />
+      <LineId Id="53" Count="0" />
+      <LineId Id="52" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_xFill">
+      <LineId Id="78" Count="0" />
+      <LineId Id="89" Count="1" />
+      <LineId Id="86" Count="1" />
+      <LineId Id="80" Count="0" />
+      <LineId Id="82" Count="0" />
+      <LineId Id="81" Count="0" />
+      <LineId Id="79" Count="0" />
+      <LineId Id="7" Count="2" />
+      <LineId Id="12" Count="0" />
+      <LineId Id="66" Count="2" />
+      <LineId Id="75" Count="0" />
+      <LineId Id="70" Count="2" />
+      <LineId Id="76" Count="1" />
+      <LineId Id="74" Count="0" />
+      <LineId Id="44" Count="0" />
+      <LineId Id="14" Count="2" />
+      <LineId Id="83" Count="2" />
+      <LineId Id="18" Count="7" />
+      <LineId Id="91" Count="2" />
+      <LineId Id="38" Count="0" />
+      <LineId Id="5" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_xIs_equal">
+      <LineId Id="5" Count="0" />
+      <LineId Id="11" Count="2" />
+      <LineId Id="19" Count="1" />
+      <LineId Id="26" Count="2" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_xMove">
+      <LineId Id="12" Count="3" />
+      <LineId Id="17" Count="12" />
+      <LineId Id="67" Count="1" />
+      <LineId Id="70" Count="11" />
+      <LineId Id="83" Count="11" />
+      <LineId Id="69" Count="0" />
+      <LineId Id="30" Count="2" />
+      <LineId Id="39" Count="0" />
+      <LineId Id="42" Count="0" />
+      <LineId Id="48" Count="0" />
+      <LineId Id="54" Count="0" />
+      <LineId Id="95" Count="0" />
+      <LineId Id="56" Count="6" />
+      <LineId Id="55" Count="0" />
+      <LineId Id="98" Count="1" />
+      <LineId Id="101" Count="11" />
+      <LineId Id="100" Count="0" />
+      <LineId Id="96" Count="1" />
+      <LineId Id="49" Count="4" />
+      <LineId Id="5" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Led_segment.M_xOff">
+      <LineId Id="12" Count="36" />
+      <LineId Id="51" Count="0" />
+      <LineId Id="53" Count="0" />
+      <LineId Id="52" Count="0" />
+      <LineId Id="49" Count="1" />
+      <LineId Id="5" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>
